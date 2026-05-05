@@ -1,0 +1,122 @@
+<% content_for :page_title do %>
+  <%= t('spree.reports_dashboard.title') %>
+<% end %>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <%= form_with url: spree.admin_reports_dashboard_path, method: :get, local: true, class: 'd-flex flex-wrap gap-2 align-items-end' do %>
+      <div>
+        <label class="form-label small text-muted mb-0"><%= t('spree.reports_dashboard.preset.today').then { 'Period' } %></label>
+        <select name="preset" class="form-select form-select-sm" onchange="this.form.submit()">
+          <% %w[today last_7_days last_30_days this_month last_month this_year custom].each do |p| %>
+            <option value="<%= p %>" <%= 'selected' if @range_preset == p %>><%= t("spree.reports_dashboard.preset.#{p}") %></option>
+          <% end %>
+        </select>
+      </div>
+
+      <% if @range_preset == 'custom' %>
+        <div>
+          <label class="form-label small text-muted mb-0">From</label>
+          <input type="date" name="from" value="<%= @date_from.to_date %>" class="form-control form-control-sm">
+        </div>
+        <div>
+          <label class="form-label small text-muted mb-0">To</label>
+          <input type="date" name="to" value="<%= @date_to.to_date %>" class="form-control form-control-sm">
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+      <% end %>
+
+      <div class="ms-auto">
+        <%= link_to 'Export CSV', spree.admin_reports_dashboard_path(format: :csv, preset: @range_preset, from: @date_from.to_date, to: @date_to.to_date), class: 'btn btn-sm btn-outline-secondary' %>
+      </div>
+    <% end %>
+
+    <div class="text-muted small mt-2">
+      <%= @date_from.to_date %> → <%= @date_to.to_date %> · <%= @currency %>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase"><%= t('spree.reports_dashboard.revenue') %></div>
+        <div class="fs-3 fw-bold"><%= Spree::Money.new(@summary[:revenue], currency: @currency) %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase"><%= t('spree.reports_dashboard.orders') %></div>
+        <div class="fs-3 fw-bold"><%= number_with_delimiter(@summary[:orders]) %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small text-uppercase"><%= t('spree.reports_dashboard.aov') %></div>
+        <div class="fs-3 fw-bold"><%= Spree::Money.new(@summary[:aov], currency: @currency) %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header"><strong>Sales over time</strong></div>
+  <div class="card-body">
+    <% if @sales_by_day.any? %>
+      <%= line_chart @sales_by_day.map { |r| [r['day'].to_s, r['revenue'].to_f] }, height: '260px', library: { animation: { duration: 200 } } %>
+    <% else %>
+      <p class="text-muted mb-0">No completed orders in this period.</p>
+    <% end %>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><strong><%= t('spree.reports_dashboard.top_products_title') %></strong></div>
+      <% if @top_products.any? %>
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Product</th><th class="text-end">Units</th><th class="text-end">Revenue</th></tr></thead>
+          <tbody>
+            <% @top_products.each do |p| %>
+              <tr>
+                <td><%= p.product_name %></td>
+                <td class="text-end"><%= p.units_sold %></td>
+                <td class="text-end"><%= Spree::Money.new(p.revenue.to_f, currency: @currency) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% else %>
+        <div class="card-body text-muted">No product sales in this period.</div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><strong><%= t('spree.reports_dashboard.top_customers_title') %></strong></div>
+      <% if @top_customers.any? %>
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Email</th><th class="text-end">Orders</th><th class="text-end">Revenue</th></tr></thead>
+          <tbody>
+            <% @top_customers.each do |c| %>
+              <tr>
+                <td><%= c.email %></td>
+                <td class="text-end"><%= c.order_count %></td>
+                <td class="text-end"><%= Spree::Money.new(c.revenue.to_f, currency: @currency) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% else %>
+        <div class="card-body text-muted">No customers in this period.</div>
+      <% end %>
+    </div>
+  </div>
+</div>
